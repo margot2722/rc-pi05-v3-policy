@@ -1,76 +1,21 @@
-# rc-pi05-v3-policy
+# pi0.5 for a robot arm
 
-Reality Check policy: pi0.5 (`lerobot/pi05_base`) fine-tuned on `mc2722/rc-sim-all-v3` + `w3joe/reality-check-dataset`
-(weights: [mc2722/pi05-rc-v3](https://huggingface.co/mc2722/pi05-rc-v3), mounted at `/weights`).
+Made for the Reality Check hackathon in London, 28–29 November 2026, with the Cre A Team.
 
-- Entry point: `policy.pi05_rc:Pi05RCPolicy` (`policy/pi05_rc.py`).
-- The model predicts a chunk of 32 absolute joint targets + gripper; the wrapper executes the first
-  `RC_CHUNK` (default 16) as `joint_delta`s relative to the tracked commanded target (HOME_Q + applied
-  deltas), clipped to ±0.05 rad, with wrist 3 mapped to the nearest 2π-equivalent angle.
-- Loads offline from `/weights/policy` and `/weights/paligemma_tokenizer`; runs in bfloat16 on GPU.
+## What it does
+pi0.5 is an AI model that goes straight from camera images and a written instruction to robot movements.
+Here it is fine-tuned to pick up bolts, nuts and washers with a simulated robot arm.
 
-The rest of this file is the starter README.
+- **It sees:** 3 cameras, the position of the arm and the instruction
+- **It gives:** the next positions of the 6 joints and the gripper
+- **The code around the model:** `policy/pi05_rc.py`, which keeps every movement small and safe
 
-# Reality Check policy starter
+## Links
+- Trained model: [pi05-rc-v3](https://huggingface.co/mc2722/pi05-rc-v3)
+- Training data, 3,067 simulated attempts: [rc-sim-all-v3](https://huggingface.co/datasets/mc2722/rc-sim-all-v3)
+- The full story and the result: [rc-hybrid-policy](https://github.com/margot2722/rc-hybrid-policy)
 
-Copy this folder into a new public GitHub repository; it becomes your policy
-project. Rules and limits are in [`contestants/RULES.md`](../contestants/RULES.md),
-the full submission guide in [`contestants/SUBMIT.md`](../contestants/SUBMIT.md)
-and the HTTP contract in [`docs/api.md`](../docs/api.md).
-
-Judging runs your policy in the published image with no internet access. Use its installed packages
-or permissible pure-Python code included in your repository; requirements files do not install new
-dependencies. Load all model files from the mounted `/weights` snapshot. See the
-[image package list](../contestants/KNOWN-ISSUES.md#packages) and
-[submission guide](../contestants/SUBMIT.md#import-paths-working-directory-and-the-sandbox).
-
-## The path
-
-1. **Edit `policy/example.py`.** `load()` reads your model from `/weights`
-   (your Hugging Face snapshot, mounted read-only); `act(obs)` returns one
-   action per control step. `manifest.json` names the class:
-   `"entry_point": "policy.example:ExamplePolicy"`.
-2. **Upload your weights** to your own public, ungated Hugging Face model repo (safetensors
-   recommended; no archives). Gated repos cannot be submitted. Upload pretrained weights even when unchanged.
-   Everything `load()` reads goes in that one repo; the
-   repo root is `/weights` and several models go in subfolders (`/weights/<subfolder>`,
-   [your model](../contestants/SUBMIT.md#your-model)). Every judged run downloads the
-   pinned commit again, so keep the repo public and the commit intact until results
-   are final. To try the
-   flow before you have a model, `python3 scripts/make_example_weights.py OUT_DIR`
-   writes a checkpoint the example loads (standard library only; no torch needed);
-   practice runs it with `--weights-dir OUT_DIR` and no `--model`.
-3. **Test locally.** `python3 scripts/selftest.py --weights DIR` (your model snapshot) must end with
-   `ALL PASS`: it runs your `load()` and `act()` on a real step-0 observation. `CONTRACT ONLY: …`
-   means they did not run here, and says why and what to do; `FAILED: …` names the first failed check.
-   Optional: run your real model on the public tasks with the practice tool
-   ([PRACTICE.md](../contestants/PRACTICE.md)).
-4. **Push and submit.** Push to public GitHub, then submit the repository URL,
-   a branch, tag or commit, and the model link in the dashboard
-   ([SUBMIT.md, Steps](../contestants/SUBMIT.md#steps)).
-
-Never commit weights; `.gitignore` already excludes common checkpoint files.
-
-## What is in here
-
-| Path | What it is |
-|---|---|
-| `policy/example.py` | The policy you edit: a tiny linear model loaded from `/weights/model.safetensors` |
-| `manifest.json` | `contract`, `schema_version` and `entry_point`. The model link you submit in the dashboard selects the model |
-| `scripts/selftest.py` | Checks the manifest, your entry point and the HTTP contract; never downloads a model |
-| `scripts/make_example_weights.py` | Writes the example checkpoint |
-| `scripts/sample_obs/` | The six step-0 current and goal JPEGs the self-test sends to your `act()` |
-| `rc_sdk/` | Serves `/healthz`, `/readyz` and `/act` around your `Policy` class. Keep it; judging uses the image's own copy |
-| `examples/` | Optional alternatives, below |
-
-## Optional
-
-- **Serve HTTP yourself.** Set `entry_point` to a program (`"serve.py"`) that
-  listens on `0.0.0.0:$RC_POLICY_PORT` and implements the contract. Copy both
-  files of `examples/server_fastapi/` or `examples/server_stdlib/` to the
-  repository root. The self-test starts both examples and checks them.
-- **LeRobot SmolVLA.** `examples/smolvla/smolvla.py` wraps `lerobot/smolvla_base`.
-  Copy it to `policy/` and set `entry_point` to
-  `policy.smolvla:ExamplePolicy`.
-
-The examples show the contract; they are not score baselines.
+## Credits
+- Base model: pi0.5, by Physical Intelligence
+- `rc_sdk/`, `examples/`, `scripts/`: the Reality Check starter kit
+- Starter instructions: [STARTER_README.md](STARTER_README.md)
